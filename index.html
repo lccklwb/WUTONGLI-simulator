@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>梧桐里：城市更新运营模拟器</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 顶部标题与状态栏 */
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .status-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .status-item {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 18px;
+            border-radius: 8px;
+            min-width: 140px;
+        }
+
+        .status-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .status-value {
+            font-size: 22px;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 操作面板 */
+        .action-panel {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .action-section {
+            margin-bottom: 25px;
+        }
+
+        .action-section h3 {
+            font-size: 18px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+            font-size: 14px;
+            background: #f8f9fa;
+            color: #333;
+            border: 1px solid #e9ecef;
+        }
+
+        .action-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .action-btn.green { border-left: 4px solid #28a745; }
+        .action-btn.blue { border-left: 4px solid #007bff; }
+        .action-btn.orange { border-left: 4px solid #fd7e14; }
+        .action-btn.purple { border-left: 4px solid #6f42c1; }
+
+        .action-cost {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        /* 侧边栏：成长阶段 & 日志 */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .info-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .info-card h3 {
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .growth-stage {
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .growth-stage.active {
+            background: #d4edda;
+            color: #155724;
+            font-weight: bold;
+        }
+
+        .growth-stage.locked {
+            opacity: 0.5;
+        }
+
+        .log-container {
+            max-height: 300px;
+            overflow-y: auto;
+            font-size: 13px;
+        }
+
+        .log-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .log-item:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: #666;
+            font-size: 12px;
+        }
+
+        /* 模态框：事件 & 结局 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .modal h2 {
+            margin-bottom: 15px;
+            font-size: 22px;
+        }
+
+        .modal p {
+            margin-bottom: 20px;
+            color: #555;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .modal-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            transition: background 0.2s;
+        }
+
+        .modal-btn.primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .modal-btn.primary:hover {
+            background: #5a6fd6;
+        }
+
+        .modal-btn.secondary {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .modal-btn.secondary:hover {
+            background: #dee2e6;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🏙️ 梧桐里：城市更新运营模拟器</h1>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div>
+                <span id="current-quarter">第 1 季度</span> · 
+                <span id="current-stage">初始阶段：衰败老旧街区</span>
+            </div>
+            <div style="font-size: 14px; opacity: 0.9;">目标：12个季度内打造国家级五星未来社区</div>
+        </div>
+        
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-label">💰 资金 (万元)</div>
+                <div class="status-value" id="funds">1000</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">🌿 人居环境</div>
+                <div class="status-value" id="environment">30</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">🏭 产业活力</div>
+                <div class="status-value" id="industry">20</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">🏠 宜居度</div>
+                <div class="status-value" id="liveability">25</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">❤️ 居民口碑</div>
+                <div class="status-value" id="reputation">50</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">⭐ 行业声望</div>
+                <div class="status-value" id="influence">0</div>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-content">
+        <div class="action-panel">
+            <!-- 人居环境提升 -->
+            <div class="action-section">
+                <h3>🌿 人居环境提升</h3>
+                <div class="action-buttons">
+                    <button class="action-btn green" onclick="doAction('env_clean')">
+                        基础环卫与清洁提升
+                        <div class="action-cost">消耗 50万 | 人居+5, 口碑+2</div>
+                    </button>
+                    <button class="action-btn green" onclick="doAction('env_green')">
+                        街区绿化与口袋公园
+                        <div class="action-cost">消耗 150万 | 人居+15, 宜居+5, 口碑+3</div>
+                    </button>
+                    <button class="action-btn green" onclick="doAction('env_building')">
+                        老旧建筑风貌整治
+                        <div class="action-cost">消耗 300万 | 人居+25, 宜居+10, 口碑-5(短期)</div>
+                    </button>
+                    <button class="action-btn green" id="btn_env_sponge" onclick="doAction('env_sponge')" disabled>
+                        🔒 海绵城市系统建设 (二阶解锁)
+                        <div class="action-cost">消耗 500万 | 人居+35, 声望+20</div>
+                    </button>
+                    <button class="action-btn green" id="btn_env_manage" onclick="doAction('env_manage')" disabled>
+                        🔒 城市风貌精细化管控 (三阶解锁)
+                        <div class="action-cost">消耗 100万 | 稳定人居, 降低负面事件</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 产业招商运营 -->
+            <div class="action-section">
+                <h3>🏭 产业招商运营</h3>
+                <div class="action-buttons">
+                    <button class="action-btn blue" onclick="doAction('ind_basic')">
+                        便民基础业态招商
+                        <div class="action-cost">消耗 80万 | 产业+8, 口碑+3, 每季度+30万</div>
+                    </button>
+                    <button class="action-btn blue" id="btn_ind_feature" onclick="doAction('ind_feature')" disabled>
+                        🔒 特色业态孵化 (一阶解锁)
+                        <div class="action-cost">消耗 200万 | 产业+18, 声望+5, 每季度+80万</div>
+                    </button>
+                    <button class="action-btn blue" id="btn_ind_upgrade" onclick="doAction('ind_upgrade')" disabled>
+                        🔒 低效业态清退升级 (一阶解锁)
+                        <div class="action-cost">无直接成本 | 产业-10(短期), +30(长期), 口碑-8</div>
+                    </button>
+                    <button class="action-btn blue" id="btn_ind_ip" onclick="doAction('ind_ip')" disabled>
+                        🔒 街区产业IP打造 (二阶解锁)
+                        <div class="action-cost">消耗 400万 | 产业+25, 口碑+15, 一次性+200万</div>
+                    </button>
+                    <button class="action-btn blue" id="btn_ind_leader" onclick="doAction('ind_leader')" disabled>
+                        🔒 龙头企业招商 (三阶解锁)
+                        <div class="action-cost">消耗 600万 | 产业+40, 声望+30, 每季度+200万</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 民生宜居与社群 -->
+            <div class="action-section">
+                <h3>🏠 民生宜居与社群</h3>
+                <div class="action-buttons">
+                    <button class="action-btn orange" onclick="doAction('live_pain')">
+                        民生痛点专项整改
+                        <div class="action-cost">消耗 180万 | 宜居+18, 口碑+12</div>
+                    </button>
+                    <button class="action-btn orange" onclick="doAction('live_event')">
+                        社区邻里活动举办
+                        <div class="action-cost">消耗 40万 | 口碑+15, 宜居+3</div>
+                    </button>
+                    <button class="action-btn orange" id="btn_live_service" onclick="doAction('live_service')" disabled>
+                        🔒 公共服务配套建设 (一阶解锁)
+                        <div class="action-cost">消耗 250万 | 宜居+22, 口碑+10, 声望+8</div>
+                    </button>
+                    <button class="action-btn orange" id="btn_live_community" onclick="doAction('live_community')" disabled>
+                        🔒 社区自治体系搭建 (二阶解锁)
+                        <div class="action-cost">消耗 60万 | 稳定口碑, 降低负面事件影响</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 政策与资源 -->
+            <div class="action-section">
+                <h3>📜 政策与资源对接</h3>
+                <div class="action-buttons">
+                    <button class="action-btn purple" onclick="doAction('policy_district')">
+                        区级专项资金申请
+                        <div class="action-cost">无成本 | 50%概率获得 200-400万</div>
+                    </button>
+                    <button class="action-btn purple" id="btn_policy_expert" onclick="doAction('policy_expert')" disabled>
+                        🔒 专家智库技术对接 (一阶解锁)
+                        <div class="action-cost">消耗 50万 | 声望+15, 后续操作效果+20%</div>
+                    </button>
+                    <button class="action-btn purple" id="btn_policy_province" onclick="doAction('policy_province')" disabled>
+                        🔒 省市示范项目申报 (二阶解锁)
+                        <div class="action-cost">消耗 100万 | 40%概率得 600万, 声望+25</div>
+                    </button>
+                    <button class="action-btn purple" id="btn_policy_loan" onclick="doAction('policy_loan')" disabled>
+                        🔒 银行低息贷款 (一阶解锁)
+                        <div class="action-cost">获得 500万 | 后续5季度每季度还 120万</div>
+                    </button>
+                    <button class="action-btn purple" id="btn_policy_national" onclick="doAction('policy_national')" disabled>
+                        🔒 国家级试点申报 (三阶解锁)
+                        <div class="action-cost">消耗 200万 | 30%概率得 1200万, 直接升三阶</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="info-card">
+                <h3>📈 成长阶段</h3>
+                <div id="growth-stages">
+                    <div class="growth-stage active" id="stage-0">阶段 0: 衰败老旧街区</div>
+                    <div class="growth-stage locked" id="stage-1">阶段 1: 整治达标街区 (人居≥40, 产业≥30)</div>
+                    <div class="growth-stage locked" id="stage-2">阶段 2: 活力宜居街区 (人居≥60, 产业≥50, 宜居≥60, 口碑≥70)</div>
+                    <div class="growth-stage locked" id="stage-3">阶段 3: 城市更新标杆 (人居≥80, 产业≥75, 声望≥50)</div>
+                    <div class="growth-stage locked" id="stage-4">阶段 4: 国家级五星未来社区 (全属性≥90)</div>
+                </div>
+            </div>
+
+            <div class="info-card">
+                <h3>📝 运营日志</h3>
+                <div class="log-container" id="log-container">
+                    <!-- 日志动态插入 -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 事件模态框 -->
+<div class="modal-overlay" id="event-modal">
+    <div class="modal">
+        <h2 id="event-title">随机事件</h2>
+        <p id="event-desc">事件描述</p>
+        <div class="modal-buttons" id="event-buttons">
+            <!-- 按钮动态插入 -->
+        </div>
+    </div>
+</div>
+
+<!-- 结局模态框 -->
+<div class="modal-overlay" id="ending-modal">
+    <div class="modal">
+        <h2 id="ending-title">游戏结束</h2>
+        <p id="ending-desc">结局描述</p>
+        <div class="modal-buttons">
+            <button class="modal-btn primary" onclick="location.reload()">🔄 重新开始</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== 游戏状态 ====================
+    const gameState = {
+        quarter: 1,
+        maxQuarters: 12,
+        stage: 0, // 0-4
+        funds: 1000,
+        environment: 30,
+        industry: 20,
+        liveability: 25,
+        reputation: 50,
+        influence: 0,
+        expertBonus: false, // 专家对接加成
+        loanRemaining: 0, // 剩余贷款季度
+        loanPayment: 0, // 每季度还款额
+        passiveIncome: 0, // 每季度被动收入
+        stableMeasures: false, // 是否有稳定措施
+        gameOver: false
+    };
+
+    // 成长阶段门槛
+    const stageThresholds = [
+        { env: 0, ind: 0, live: 0, rep: 0, inf: 0 }, // 0
+        { env: 40, ind: 30, live: 0, rep: 0, inf: 0 }, // 1
+        { env: 60, ind: 50, live: 60, rep: 70, inf: 0 }, // 2
+        { env: 80, ind: 75, live: 0, rep: 0, inf: 50 }, // 3
+        { env: 90, ind: 90, live: 90, rep: 90, inf: 90 }  // 4
+    ];
+
+    // 随机事件库
+    const events = {
+        positive: [
+            {
+                title: "🎉 获评省级园林示范街区",
+                desc: "由于你的绿化工作出色，梧桐里被评为省级园林示范！",
+                options: [
+                    { text: "太棒了！", effect: () => { changeStat('environment', 15); changeStat('influence', 10); } }
+                ]
+            },
+            {
+                title: "🏬 头部连锁品牌意向入驻",
+                desc: "一家知名连锁超市看中了梧桐里的潜力，想要入驻！",
+                options: [
+                    { text: "热烈欢迎", effect: () => { changeStat('industry', 20); gameState.passiveIncome += 50; } },
+                    { text: "谨慎考察", effect: () => { changeStat('industry', 10); } }
+                ]
+            },
+            {
+                title: "👨‍💼 上级领导考察点赞",
+                desc: "市领导来考察，对项目进展非常满意！",
+                options: [
+                    { text: "感谢肯定", effect: () => { changeStat('influence', 15); changeStat('funds', 200); } }
+                ]
+            }
+        ],
+        neutral: [
+            {
+                title: "🌧️ 暴雨损毁部分绿化",
+                desc: "一场暴雨冲毁了部分绿化植被，需要修复。",
+                options: [
+                    { text: "大力修复 (100万)", effect: () => { if(gameState.funds>=100){changeStat('funds',-100); changeStat('environment',5);} else addLog("资金不足，只能简单处理"); } },
+                    { text: "简单维护 (30万)", effect: () => { changeStat('funds',-30); } }
+                ]
+            },
+            {
+                title: "👥 商户集体协商租金",
+                desc: "几家商户希望能降低租金，共渡培育期。",
+                options: [
+                    { text: "适当减免 (口碑+)", effect: () => { changeStat('reputation', 10); gameState.passiveIncome -= 20; } },
+                    { text: "婉拒请求", effect: () => { changeStat('reputation', -5); } }
+                ]
+            }
+        ],
+        negative: [
+            {
+                title: "🚧 风貌施工被通报批评",
+                desc: "由于施工不规范，被城管部门通报了！",
+                options: [
+                    { text: "立即整改 (150万)", effect: () => { changeStat('funds',-150); changeStat('environment',-5); changeStat('reputation',-5); } },
+                    { text: "拖延处理", effect: () => { changeStat('environment',-15); changeStat('reputation',-15); changeStat('influence',-10); } }
+                ]
+            },
+            {
+                title: "🏃 几家商户集体撤店",
+                desc: "由于经营不善，几家商户决定撤店。",
+                options: [
+                    { text: "积极招商填补", effect: () => { changeStat('industry',-15); changeStat('funds',-80); } },
+                    { text: "先空着再说", effect: () => { changeStat('industry',-25); changeStat('reputation',-10); } }
+                ]
+            },
+            {
+                title: "💰 资金链预警",
+                desc: "由于前期投入过大，财务发出预警。",
+                options: [
+                    { text: "节流紧缩", effect: () => { changeStat('reputation',-5); changeStat('environment',-3); } },
+                    { text: "想办法融资", effect: () => { changeStat('funds', 100); changeStat('influence',-5); } }
+                ]
+            }
+        ]
+    };
+
+    // ==================== 工具函数 ====================
+    function changeStat(stat, amount) {
+        if (stat === 'funds') {
+            gameState[stat] += amount;
+        } else {
+            gameState[stat] = Math.max(0, Math.min(100, gameState[stat] + amount));
+        }
+        updateUI();
+    }
+
+    function addLog(message) {
+        const container = document.getElementById('log-container');
+        const div = document.createElement('div');
+        div.className = 'log-item';
+        div.innerHTML = `<div class="log-time">第 ${gameState.quarter} 季度</div>${message}`;
+        container.insertBefore(div, container.firstChild);
+    }
+
+    function updateUI() {
+        // 更新数值显示
+        document.getElementById('funds').textContent = Math.round(gameState.funds);
+        document.getElementById('environment').textContent = gameState.environment;
+        document.getElementById('industry').textContent = gameState.industry;
+        document.getElementById('liveability').textContent = gameState.liveability;
+        document.getElementById('reputation').textContent = gameState.reputation;
+        document.getElementById('influence').textContent = gameState.influence;
+        document.getElementById('current-quarter').textContent = `第 ${gameState.quarter} 季度`;
+
+        // 检查成长阶段
+        checkGrowthStage();
+        
+        // 更新按钮状态
+        updateButtonStates();
+    }
+
+    function checkGrowthStage() {
+        let newStage = gameState.stage;
+        
+        // 检查是否能升级
+        for (let i = gameState.stage + 1; i <= 4; i++) {
+            const t = stageThresholds[i];
+            if (gameState.environment >= t.env && 
+                gameState.industry >= t.ind &&
+                gameState.liveability >= t.live &&
+                gameState.reputation >= t.rep &&
+                gameState.influence >= t.inf) {
+                newStage = i;
+            }
+        }
+
+        if (newStage > gameState.stage) {
+            gameState.stage = newStage;
+            const stageNames = [
+                "衰败老旧街区",
+                "整治达标街区",
+                "活力宜居街区",
+                "城市更新标杆街区",
+                "国家级五星未来社区"
+            ];
+            document.getElementById('current-stage').textContent = `阶段 ${newStage}: ${stageNames[newStage]}`;
+            addLog(`🎊 恭喜！街区成长升级为【${stageNames[newStage]}】！`);
+            
+            // 检查完美通关
+            if (newStage === 4) {
+                endGame("perfect");
+            }
+        }
+
+        // 更新阶段显示
+        for (let i = 0; i <= 4; i++) {
+            const el = document.getElementById(`stage-${i}`);
+            el.className = 'growth-stage';
+            if (i < gameState.stage) el.classList.add('active');
+            else if (i === gameState.stage) el.classList.add('active');
+            else el.classList.add('locked');
+        }
+    }
+
+    function updateButtonStates() {
+        // 一阶解锁
+        const stage1 = gameState.stage >= 1;
+        document.getElementById('btn_ind_feature').disabled = !stage1;
+        document.getElementById('btn_ind_upgrade').disabled = !stage1;
+        document.getElementById('btn_live_service').disabled = !stage1;
+        document.getElementById('btn_policy_expert').disabled = !stage1;
+        document.getElementById('btn_policy_loan').disabled = !stage1;
+        
+        // 二阶解锁
+        const stage2 = gameState.stage >= 2;
+        document.getElementById('btn_env_sponge').disabled = !stage2;
+        document.getElementById('btn_ind_ip').disabled = !stage2;
+        document.getElementById('btn_live_community').disabled = !stage2;
+        document.getElementById('btn_policy_province').disabled = !stage2;
+        
+        // 三阶解锁
+        const stage3 = gameState.stage >= 3;
+        document.getElementById('btn_env_manage').disabled = !stage3;
+        document.getElementById('btn_ind_leader').disabled = !stage3;
+        document.getElementById('btn_policy_national').disabled = !stage3;
+
+        // 更新按钮文本（去掉锁）
+        const buttons = document.querySelectorAll('.action-btn');
+        buttons.forEach(btn => {
+            if (!btn.disabled) {
+                btn.innerHTML = btn.innerHTML.replace('🔒 ', '');
+            }
+        });
+    }
+
+    function showEvent(event) {
+        const modal = document.getElementById('event-modal');
+        document.getElementById('event-title').textContent = event.title;
+        document.getElementById('event-desc').textContent = event.desc;
+        
+        const btnContainer = document.getElementById('event-buttons');
+        btnContainer.innerHTML = '';
+        
+        event.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = `modal-btn ${index === 0 ? 'primary' : 'secondary'}`;
+            btn.textContent = opt.text;
+            btn.onclick = () => {
+                opt.effect();
+                modal.classList.remove('active');
+                endTurn();
+            };
+            btnContainer.appendChild(btn);
+        });
+        
+        modal.classList.add('active');
+    }
+
+    function triggerRandomEvent() {
+        // 有稳定措施降低负面概率
+        const negativeChance = gameState.stableMeasures ? 0.15 : 0.25;
+        const positiveChance = 0.3;
+        const roll = Math.random();
+        
+        let eventPool;
+        if (roll < positiveChance) {
+            eventPool = events.positive;
+        } else if (roll < positiveChance + negativeChance) {
+            eventPool = events.negative;
+        } else {
+            eventPool = events.neutral;
+        }
+        
+        const event = eventPool[Math.floor(Math.random() * eventPool.length)];
+        showEvent(event);
+    }
+
+    function endTurn() {
+        if (gameState.gameOver) return;
+
+        // 被动收入
+        if (gameState.passiveIncome > 0) {
+            changeStat('funds', gameState.passiveIncome);
+            addLog(`💵 产业运营收入 +${gameState.passiveIncome}万`);
+        }
+
+        // 贷款还款
+        if (gameState.loanRemaining > 0) {
+            changeStat('funds', -gameState.loanPayment);
+            gameState.loanRemaining--;
+            addLog(`💸 偿还贷款 -${gameState.loanPayment}万 (剩余${gameState.loanRemaining}期)`);
+        }
+
+        // 检查破产
+        if (gameState.funds < 0) {
+            if (gameState.funds < -500) {
+                endGame("bankrupt");
+                return;
+            } else {
+                addLog("⚠️ 警告：资金链紧张！请尽快补充资金！");
+            }
+        }
+
+        // 检查季度结束
+        gameState.quarter++;
+        if (gameState.quarter > gameState.maxQuarters) {
+            endGame("timeout");
+            return;
+        }
+
+        updateUI();
+    }
+
+    function endGame(type) {
+        gameState.gameOver = true;
+        const modal = document.getElementById('ending-modal');
+        const title = document.getElementById('ending-title');
+        const desc = document.getElementById('ending-desc');
+
+        if (type === "perfect") {
+            title.textContent = "🏆 完美通关：国家级五星未来社区！";
+            desc.innerHTML = `
+                恭喜你！在第 ${gameState.quarter} 季度，梧桐里成功获评国家级五星未来社区！<br><br>
+                从破败的老旧街区到全国标杆，你用智慧和汗水完成了这场城市更新的奇迹。<br>
+                最终资金：${Math.round(gameState.funds)} 万元
+            `;
+        } else if (type === "bankrupt") {
+            title.textContent = "💔 游戏结束：资金链断裂";
+            desc.innerHTML = `
+                很遗憾，由于资金链彻底断裂，项目无法继续运营...<br><br>
+                城市更新是一场持久战，平衡好投入与产出是关键。<br>
+                坚持了 ${gameState.quarter} 个季度，下次一定能做得更好！
+            `;
+        } else {
+            // 时间到，根据属性给结局
+            let score = (gameState.environment + gameState.industry + gameState.liveability + gameState.reputation + gameState.influence) / 5;
+            if (score >= 70) {
+                title.textContent = "🌟 结局：优秀的城市更新实践";
+                desc.innerHTML = `虽然没能达成五星社区，但梧桐里已经焕然一新，成为了区域内的优秀典范！`;
+            } else if (score >= 50) {
+                title.textContent = "🙂 结局：中规中矩的改造";
+                desc.innerHTML = `项目完成了基本改造目标，但距离标杆还有一定距离，还有很多潜力可挖。`;
+            } else {
+                title.textContent = "😐 结局：差强人意";
+                desc.innerHTML = `时间到了，但项目进展并不理想，城市更新需要更精准的决策和更强的执行力。`;
+            }
+        }
+
+        modal.classList.add('active');
+    }
+
+    // ==================== 操作执行 ====================
+    function doAction(action) {
+        if (gameState.gameOver) return;
+
+        const bonus = gameState.expertBonus ? 1.2 : 1;
+        let logMsg = "";
+
+        switch(action) {
+            // --- 人居环境 ---
+            case 'env_clean':
+                if (gameState.funds < 50) { alert("资金不足！"); return; }
+                changeStat('funds', -50);
+                changeStat('environment', Math.round(5*bonus));
+                changeStat('reputation', Math.round(2*bonus));
+                logMsg = "完成基础环卫清洁，街区变得干净了一些。";
+                break;
+            case 'env_green':
+                if (gameState.funds < 150) { alert("资金不足！"); return; }
+                changeStat('funds', -150);
+                changeStat('environment', Math.round(15*bonus));
+                changeStat('liveability', Math.round(5*bonus));
+                changeStat('reputation', Math.round(3*bonus));
+                logMsg = "新建了口袋公园，居民们有了休闲好去处。";
+                break;
+            case 'env_building':
+                if (gameState.funds < 300) { alert("资金不足！"); return; }
+                changeStat('funds', -300);
+                changeStat('environment', Math.round(25*bonus));
+                changeStat('liveability', Math.round(10*bonus));
+                changeStat('reputation', -5);
+                logMsg = "启动建筑风貌整治，虽然施工有点吵，但效果值得期待。";
+                break;
+            case 'env_sponge':
+                if (gameState.funds < 500) { alert("资金不足！"); return; }
+                changeStat('funds', -500);
+                changeStat('environment', Math.round(35*bonus));
+                changeStat('influence', 20);
+                logMsg = "海绵城市系统建成，生态水平大幅提升！";
+                break;
+            case 'env_manage':
+                if (gameState.funds < 100) { alert("资金不足！"); return; }
+                changeStat('funds', -100);
+                gameState.stableMeasures = true;
+                logMsg = "建立了风貌长效管控机制，降低负面事件影响。";
+                break;
+
+            // --- 产业 ---
+            case 'ind_basic':
+                if (gameState.funds < 80) { alert("资金不足！"); return; }
+                changeStat('funds', -80);
+                changeStat('industry', Math.round(8*bonus));
+                changeStat('reputation', Math.round(3*bonus));
+                gameState.passiveIncome += 30;
+                logMsg = "引入了便利店、菜市场等便民业态，生活方便多了。";
+                break;
+            case 'ind_feature':
+                if (gameState.funds < 200) { alert("资金不足！"); return; }
+                changeStat('funds', -200);
+                changeStat('industry', Math.round(18*bonus));
+                changeStat('influence', 5);
+                gameState.passiveIncome += 80;
+                logMsg = "文创工作室、网红店开始入驻，街区活力起来了！";
+                break;
+            case 'ind_upgrade':
+                changeStat('industry', -10);
+                changeStat('reputation', -8);
+                setTimeout(() => { // 模拟长期效果
+                    changeStat('industry', 40);
+                    addLog("💡 业态升级成效显现，产业活力大幅提升！");
+                }, 0);
+                logMsg = "痛下决心清退低效业态，短期阵痛，长期看好。";
+                break;
+            case 'ind_ip':
+                if (gameState.funds < 400) { alert("资金不足！"); return; }
+                changeStat('funds', -400);
+                changeStat('industry', Math.round(25*bonus));
+                changeStat('reputation', Math.round(15*bonus));
+                changeStat('funds', 200); // 一次性收入
+                logMsg = "打造了梧桐里特色IP，举办了主题市集，人气爆棚！";
+                break;
+            case 'ind_leader':
+                if (gameState.funds < 600) { alert("资金不足！"); return; }
+                changeStat('funds', -600);
+                changeStat('industry', Math.round(40*bonus));
+                changeStat('influence', 30);
+                gameState.passiveIncome += 200;
+                logMsg = "龙头企业总部入驻！产业带动效应显著！";
+                break;
+
+            // --- 民生 ---
+            case 'live_pain':
+                if (gameState.funds < 180) { alert("资金不足！"); return; }
+                changeStat('funds', -180);
+                changeStat('liveability', Math.round(18*bonus));
+                changeStat('reputation', Math.round(12*bonus));
+                logMsg = "解决了停车难、电梯老化等痛点，居民拍手称快！";
+                break;
+            case 'live_event':
+                if (gameState.funds < 40) { alert("资金不足！"); return; }
+                changeStat('funds', -40);
+                changeStat('reputation', Math.round(15*bonus));
+                changeStat('liveability', Math.round(3*bonus));
+                logMsg = "举办了邻里节，大家一起做游戏，邻里关系更近了。";
+                break;
+            case 'live_service':
+                if (gameState.funds < 250) { alert("资金不足！"); return; }
+                changeStat('funds', -250);
+                changeStat('liveability', Math.round(22*bonus));
+                changeStat('reputation', Math.round(10*bonus));
+                changeStat('influence', 8);
+                logMsg = "社区养老站、卫生服务站建成，配套越来越完善。";
+                break;
+            case 'live_community':
+                if (gameState.funds < 60) { alert("资金不足！"); return; }
+                changeStat('funds', -60);
+                gameState.stableMeasures = true;
+                logMsg = "建立了居民自治委员会，大家的事大家商量着办。";
+                break;
+
+            // --- 政策 ---
+            case 'policy_district':
+                if (Math.random() < 0.5 + (gameState.reputation * 0.005)) {
+                    const grant = 200 + Math.floor(Math.random() * 200);
+                    changeStat('funds', grant);
+                    logMsg = `🎉 专项资金申请成功！获得 ${grant} 万扶持！`;
+                } else {
+                    logMsg = "专项资金申请失败，下次再试试吧。";
+                }
+                break;
+            case 'policy_expert':
+                if (gameState.funds < 50) { alert("资金不足！"); return; }
+                changeStat('funds', -50);
+                changeStat('influence', 15);
+                gameState.expertBonus = true;
+                logMsg = "专家智库入驻，后续改造运营效率提升20%！";
+                break;
+            case 'policy_province':
+                if (gameState.funds < 100) { alert("资金不足！"); return; }
+                changeStat('funds', -100);
+                if (Math.random() < 0.4 + (gameState.influence * 0.005)) {
+                    changeStat('funds', 600);
+                    changeStat('influence', 25);
+                    logMsg = "🎉 省市示范项目申报成功！获得600万资金！";
+                } else {
+                    logMsg = "示范项目申报失败，积累经验下次再来。";
+                }
+                break;
+            case 'policy_loan':
+                if (gameState.loanRemaining > 0) { alert("还有未还清的贷款！"); return; }
+                changeStat('funds', 500);
+                gameState.loanRemaining = 5;
+                gameState.loanPayment = 120;
+                logMsg = "获得500万低息贷款，分5季度偿还。";
+                break;
+            case 'policy_national':
+                if (gameState.funds < 200) { alert("资金不足！"); return; }
+                changeStat('funds', -200);
+                if (Math.random() < 0.3 + (gameState.influence * 0.005)) {
+                    changeStat('funds', 1200);
+                    changeStat('influence', 50);
+                    // 直接提升属性到三阶门槛
+                    if(gameState.environment < 80) gameState.environment = 80;
+                    if(gameState.industry < 75) gameState.industry = 75;
+                    logMsg = "🎊 国家级试点申报成功！获得1200万巨额资金！";
+                } else {
+                    logMsg = "国家级试点竞争激烈，这次没能入选。";
+                }
+                break;
+        }
+
+        if (logMsg) addLog(logMsg);
+        
+        // 执行操作后，触发随机事件，然后结束回合
+        setTimeout(() => {
+            if (!gameState.gameOver) {
+                triggerRandomEvent();
+            }
+        }, 300);
+    }
+
+    // ==================== 初始化 ====================
+    window.onload = function() {
+        updateUI();
+        addLog("🏗️ 欢迎来到梧桐里！你的城市更新征程开始了。");
+        addLog("💡 提示：平衡好资金、环境、产业和民生，是成功的关键。");
+    };
+</script>
+
+</body>
+</html>
